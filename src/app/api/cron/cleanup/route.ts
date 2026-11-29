@@ -5,6 +5,7 @@ import { SOURCE_BUCKET } from "@/lib/distance-healing";
 import { extendDefaultAvailability, releaseExpiredSlotHolds } from "@/lib/bookings";
 import { sendEmail, sessionReminderEmail } from "@/lib/resend";
 import { getSiteUrl } from "@/lib/site-url";
+import { notify } from "@/lib/notifications";
 
 export const runtime = "nodejs";
 
@@ -130,7 +131,7 @@ export async function GET(request: Request) {
 
         const { data: profile } = await admin
           .from("profiles")
-          .select("email,full_name")
+          .select("email,full_name,phone")
           .eq("id", session.user_id)
           .maybeSingle();
         if (!profile?.email) continue;
@@ -154,6 +155,22 @@ export async function GET(request: Request) {
         });
 
         const sent = await sendEmail({ to: profile.email, subject: mail.subject, html: mail.html });
+        await notify(
+          "session_reminder",
+          {
+            reference: session.id.slice(0, 8).toUpperCase(),
+            name: profile.full_name ?? profile.email.split("@")[0],
+            email: profile.email,
+            phone: profile.phone,
+            item: title,
+            details: [
+              { label: "When", value: startsAtLabel },
+              { label: "Window", value: needs1h ? "1 hour" : "24 hours" },
+              { label: "Join", value: `${siteUrl}/account/bookings/${session.id}/room` },
+            ],
+          },
+          { emailCustomer: false },
+        );
         if (sent.ok) {
           await admin
             .from("bookings")

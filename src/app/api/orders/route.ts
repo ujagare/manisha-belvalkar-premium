@@ -9,6 +9,7 @@ import { sendEmail } from "@/lib/resend/client";
 import { requestConfirmationEmail } from "@/lib/resend/templates";
 import { consumeRateLimit } from "@/lib/rate-limit";
 import { sessionOrderTypes } from "@/lib/payment-safety";
+import { notify } from "@/lib/notifications";
 
 /**
  * POST /api/orders — create a purchase/booking order for an authenticated
@@ -163,6 +164,21 @@ export async function POST(request: Request) {
     });
     await sendEmail({ to: confirmationEmail, subject: customer.subject, html: customer.html });
   }
+
+  // WhatsApp (customer + studio) and the studio's email copy. The customer's
+  // acknowledgement email above stays as-is, so no duplicate is sent.
+  const addressRaw = raw.address as Record<string, unknown> | undefined;
+  await notify(
+    "order_requested",
+    {
+      reference: order.id.slice(0, 8).toUpperCase(),
+      name: user?.user_metadata?.full_name ?? guestName ?? confirmationEmail?.split("@")[0],
+      email: confirmationEmail,
+      phone: customerDetails?.phone ?? (typeof addressRaw?.phone === "string" ? addressRaw.phone : null),
+      item: `${item.title} × ${quantity}`,
+    },
+    { emailCustomer: false },
+  );
 
   return NextResponse.json({ order }, { status: 201 });
 }

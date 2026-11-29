@@ -9,6 +9,7 @@ import {
   shipmentDispatchedEmail,
   shipmentOutForDeliveryEmail,
 } from "@/lib/resend";
+import { notify } from "@/lib/notifications";
 import {
   calculateParcelSpec,
   estimateFallbackDelivery,
@@ -688,7 +689,7 @@ export async function notifyCustomerShipmentMilestone(
   try {
     const { data: order } = await admin
       .from("orders")
-      .select("id,user_id,item_title,guest_email,guest_name")
+      .select("id,user_id,item_title,guest_email,guest_name,address_id")
       .eq("id", orderId)
       .maybeSingle();
     if (!order) return;
@@ -752,6 +753,46 @@ export async function notifyCustomerShipmentMilestone(
       });
       await sendEmail({ to: email, subject: mail.subject, html: mail.html });
     }
+
+    // Studio gets the same update by email + WhatsApp; customer by WhatsApp.
+    let phone: string | null = null;
+    if (order.user_id) {
+      const { data: profile } = await admin
+        .from("profiles")
+        .select("phone")
+        .eq("id", order.user_id)
+        .maybeSingle();
+      phone = profile?.phone ?? null;
+    }
+    if (!phone && order.address_id) {
+      const { data: address } = await admin
+        .from("addresses")
+        .select("phone")
+        .eq("id", order.address_id)
+        .maybeSingle();
+      phone = address?.phone ?? null;
+    }
+    const event =
+      nextStatus === "shipped" ? "shipment_dispatched"
+        : nextStatus === "out_for_delivery" ? "shipment_out_for_delivery"
+          : "shipment_delivered";
+    await notify(
+      event,
+      {
+        reference: orderRef,
+        name: name ?? email.split("@")[0],
+        email,
+        phone,
+        item: order.item_title,
+        details: [
+          ...(details.carrier ? [{ label: "Courier", value: details.carrier }] : []),
+          ...(details.awbCode ? [{ label: "AWB", value: details.awbCode }] : []),
+          ...(etdLabel ? [{ label: "Expected", value: etdLabel }] : []),
+          { label: "Track", value: trackPageUrl },
+        ],
+      },
+      { emailCustomer: false },
+    );
   } catch (err) {
     console.warn("[shiprocket:notify-email]", orderId, err);
   }

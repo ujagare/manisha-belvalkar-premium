@@ -14,6 +14,7 @@ import {
 import { buildSessionIcs } from "@/lib/ics";
 import { brand } from "@/lib/data";
 import { isShiprocketConfigured, serverEnv } from "@/lib/env";
+import { notify } from "@/lib/notifications";
 import {
   cancelShiprocketOrder,
   ensureShipmentRecord,
@@ -35,6 +36,7 @@ interface OrderRecord {
   guest_name: string | null;
   user_email?: string | null;
   user_name?: string | null;
+  address_id?: string | null;
 }
 
 /**
@@ -207,35 +209,35 @@ export async function activateOrderFulfilment(admin: AdminClient, order: OrderRe
     recipientName = recipientName ?? profile?.full_name ?? null;
   }
 
+  const siteUrl = getSiteUrl();
+  const token = orderInvoiceToken(order.id);
+  const invoicePath = token ? `${siteUrl}/api/orders/${order.id}/invoice?token=${token}` : null;
+  const currency = normalizeCurrency(order.currency);
+  const totalLabel = order.amount_subunits != null
+    ? formatCurrencySubunits(order.amount_subunits, currency)
+    : order.amount != null
+      ? formatCurrencySubunits(Math.round(order.amount * 100), currency)
+      : "—";
+
+  const sessionJoinUrl = confirmedBooking && confirmedBooking.format === "online"
+    ? `${siteUrl}/account/bookings/${confirmedBooking.id}/room`
+    : null;
+  const sessionStartLabel = confirmedBooking?.requested_start
+    ? `${new Date(confirmedBooking.requested_start).toLocaleString("en-IN", {
+        timeZone: "Asia/Kolkata",
+        weekday: "short",
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+        hour: "numeric",
+        minute: "2-digit",
+      })} IST`
+    : null;
+  const healingPortalUrl = isAsyncDistanceHealing
+    ? `${siteUrl}/distance-healing/${order.id}`
+    : null;
+
   if (recipientEmail && !alreadyFulfilled) {
-    const siteUrl = getSiteUrl();
-    const token = orderInvoiceToken(order.id);
-    const invoicePath = token ? `${siteUrl}/api/orders/${order.id}/invoice?token=${token}` : null;
-    const currency = normalizeCurrency(order.currency);
-    const totalLabel = order.amount_subunits != null
-      ? formatCurrencySubunits(order.amount_subunits, currency)
-      : order.amount != null
-        ? formatCurrencySubunits(Math.round(order.amount * 100), currency)
-        : "—";
-
-    const sessionJoinUrl = confirmedBooking && confirmedBooking.format === "online"
-      ? `${siteUrl}/account/bookings/${confirmedBooking.id}/room`
-      : null;
-    const sessionStartLabel = confirmedBooking?.requested_start
-      ? `${new Date(confirmedBooking.requested_start).toLocaleString("en-IN", {
-          timeZone: "Asia/Kolkata",
-          weekday: "short",
-          day: "numeric",
-          month: "short",
-          year: "numeric",
-          hour: "numeric",
-          minute: "2-digit",
-        })} IST`
-      : null;
-    const healingPortalUrl = isAsyncDistanceHealing
-      ? `${siteUrl}/distance-healing/${order.id}`
-      : null;
-
     const { subject, html } = orderConfirmationEmail({
       name: recipientName ?? recipientEmail.split("@")[0],
       email: recipientEmail,
@@ -267,6 +269,62 @@ export async function activateOrderFulfilment(admin: AdminClient, order: OrderRe
 
     const result = await sendEmail({ to: recipientEmail, subject, html, attachments });
     console.log(`[fulfillment:email] order=${order.id.slice(0, 8)}`, result.ok ? "sent" : `skipped: ${result.error}`);
+  }
+
+  // Customer phone: profile → course checkout metadata → delivery address.
+  let recipientPhone: string | null = null;
+  if (order.user_id) {
+    const { data: profile } = await admin
+      .from("profiles")
+      .select("phone")
+      .eq("id", order.user_id)
+      .maybeSingle();
+    recipientPhone = profile?.phone ?? null;
+  }
+  if (!recipientPhone) {
+    const { data: itemRow } = await admin
+      .from("order_items")
+      .select("metadata")
+      .eq("order_id", order.id)
+      .maybeSingle();
+    const metadata = itemRow?.metadata as Record<string, unknown> | null;
+    if (typeof metadata?.phone === "string") recipientPhone = metadata.phone;
+  }
+  if (!recipientPhone && order.address_id) {
+    const { data: address } = await admin
+      .from("addresses")
+      .select("phone")
+      .eq("id", order.address_id)
+      .maybeSingle();
+    recipientPhone = address?.phone ?? null;
+  }
+
+  if (!alreadyFulfilled) {
+    const details: Array<{ label: string; value: string }> = [];
+    if (sessionStartLabel) details.push({ label: "When", value: sessionStartLabel });
+    if (confirmedBooking?.format) {
+      details.push({
+        label: "Format",
+        value: confirmedBooking.format === "online" ? "Online (Private Video Room)" : confirmedBooking.format,
+      });
+    }
+    if (sessionJoinUrl) details.push({ label: "Join", value: sessionJoinUrl });
+    if (healingPortalUrl) details.push({ label: "Healing portal", value: healingPortalUrl });
+    if (invoicePath) details.push({ label: "Invoice", value: invoicePath });
+
+    await notify(
+      order.item_type === "course" ? "course_enrolled" : "order_paid",
+      {
+        reference: order.id.slice(0, 8).toUpperCase(),
+        name: recipientName ?? recipientEmail?.split("@")[0],
+        email: recipientEmail,
+        phone: recipientPhone,
+        item: order.item_title,
+        amount: totalLabel,
+        details,
+      },
+      { emailCustomer: false },
+    );
   }
 }
 

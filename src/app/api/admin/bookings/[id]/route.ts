@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { sendEmail, sessionAftercareEmail } from "@/lib/resend";
 import { getSiteUrl } from "@/lib/site-url";
 import { releaseAvailabilitySlot, revokeBookingVideoRoom } from "@/lib/bookings";
+import { notify } from "@/lib/notifications";
 
 export const runtime = "nodejs";
 
@@ -158,6 +159,32 @@ export async function PATCH(
         const sent = await sendEmail({ to: recipientEmail, subject: mail.subject, html: mail.html });
         emailSent = sent.ok;
       }
+    }
+
+    const statusEvent =
+      status === "confirmed" ? "booking_confirmed"
+        : status === "cancelled" ? "booking_cancelled"
+          : null;
+    if (statusEvent && status !== existing.status) {
+      const { data: profile } = await admin
+        .from("profiles")
+        .select("email,full_name,phone")
+        .eq("id", existing.user_id)
+        .maybeSingle();
+      await notify(
+        statusEvent,
+        {
+          reference: id.slice(0, 8).toUpperCase(),
+          name: profile?.full_name,
+          email: profile?.email,
+          phone: profile?.phone,
+          item: existing.offering_slug.replace(/-/g, " "),
+          details: existing.requested_start
+            ? [{ label: "When", value: new Date(existing.requested_start).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" }) }]
+            : [],
+        },
+        {},
+      );
     }
 
     await admin.from("audit_logs").insert({

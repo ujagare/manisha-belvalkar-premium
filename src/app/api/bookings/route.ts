@@ -8,6 +8,7 @@ import { sendEmail } from "@/lib/resend/client";
 import { bookingAdminEmail, requestConfirmationEmail } from "@/lib/resend/templates";
 import { brand } from "@/lib/data";
 import { releaseAvailabilitySlot, releaseExpiredSlotHolds, reserveAvailabilitySlot } from "@/lib/bookings";
+import { notify } from "@/lib/notifications";
 
 export async function GET(request: Request) {
   try {
@@ -112,6 +113,29 @@ export async function POST(request: Request) {
       });
       await sendEmail({ to: user.email, subject: customer.subject, html: customer.html });
     }
+
+    // Emails above already cover both sides — add WhatsApp on both channels.
+    const { data: profile } = await admin
+      .from("profiles")
+      .select("full_name,phone")
+      .eq("id", user.id)
+      .maybeSingle();
+    await notify(
+      "booking_requested",
+      {
+        reference: bookingRef.toUpperCase(),
+        name: profile?.full_name ?? user.user_metadata?.full_name ?? user.email?.split("@")[0],
+        email: user.email,
+        phone: profile?.phone,
+        item: offering,
+        details: [
+          { label: "Format", value: format },
+          { label: "Requested", value: requestedStart ? new Date(requestedStart).toLocaleString("en-IN", { timeZone: timezone }) : "To be confirmed" },
+        ],
+      },
+      { emailCustomer: false, emailAdmin: false },
+    );
+
     return apiSuccess({ booking: { ...data, reference: bookingRef } }, 201);
   } catch (error) {
     console.error("[bookings:create]", error);

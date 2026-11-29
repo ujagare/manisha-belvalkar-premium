@@ -15,6 +15,36 @@ import {
 import { paymentDisputeAdminEmail, sendEmail } from "@/lib/resend";
 import { brand } from "@/lib/data";
 import { formatCurrencySubunits, normalizeCurrency } from "@/lib/currency";
+import { notify } from "@/lib/notifications";
+
+/** Resolve the customer contact for an order (profile → delivery address). */
+async function orderContact(
+  admin: ReturnType<typeof createAdminClient>,
+  order: { id: string; user_id: string | null; guest_email: string | null; guest_name: string | null; address_id?: string | null },
+) {
+  let email = order.guest_email;
+  let name = order.guest_name;
+  let phone: string | null = null;
+  if (order.user_id) {
+    const { data: profile } = await admin
+      .from("profiles")
+      .select("email,full_name,phone")
+      .eq("id", order.user_id)
+      .maybeSingle();
+    email = email ?? profile?.email ?? null;
+    name = name ?? profile?.full_name ?? null;
+    phone = profile?.phone ?? null;
+  }
+  if (!phone && order.address_id) {
+    const { data: address } = await admin
+      .from("addresses")
+      .select("phone")
+      .eq("id", order.address_id)
+      .maybeSingle();
+    phone = address?.phone ?? null;
+  }
+  return { email, name, phone };
+}
 
 export const runtime = "nodejs";
 
@@ -98,7 +128,7 @@ export async function POST(request: Request) {
 
           const { data: order } = await admin
             .from("orders")
-            .select("id,user_id,item_type,item_slug,item_title,amount,amount_subunits,currency,guest_email,guest_name")
+            .select("id,user_id,item_type,item_slug,item_title,amount,amount_subunits,currency,guest_email,guest_name,address_id")
             .eq("gateway_order_id", payment.order_id)
             .maybeSingle();
 
@@ -108,6 +138,18 @@ export async function POST(request: Request) {
             } else if (status === "failed") {
               await releaseReservedInventory(admin, order.id);
               await releasePendingSessionBooking(admin, order.id);
+              const contact = await orderContact(admin, order);
+              await notify(
+                "payment_failed",
+                {
+                  reference: order.id.slice(0, 8).toUpperCase(),
+                  name: contact.name,
+                  email: contact.email,
+                  phone: contact.phone,
+                  item: order.item_title,
+                },
+                {},
+              );
             }
           }
         }
@@ -121,6 +163,25 @@ export async function POST(request: Request) {
         const { data: pay } = await admin.from("payments").select("order_id").eq("provider_payment_id", paymentId).maybeSingle();
         if (pay?.order_id) {
           await revokeOrderFulfilment(admin, pay.order_id, refund?.id);
+          const { data: order } = await admin
+            .from("orders")
+            .select("id,user_id,item_title,guest_email,guest_name,address_id")
+            .eq("id", pay.order_id)
+            .maybeSingle();
+          if (order) {
+            const contact = await orderContact(admin, order);
+            await notify(
+              "order_refunded",
+              {
+                reference: order.id.slice(0, 8).toUpperCase(),
+                name: contact.name,
+                email: contact.email,
+                phone: contact.phone,
+                item: order.item_title,
+              },
+              {},
+            );
+          }
         }
       }
     }

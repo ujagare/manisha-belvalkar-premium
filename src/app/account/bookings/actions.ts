@@ -11,6 +11,7 @@ import {
   revokeBookingVideoRoom,
 } from "@/lib/bookings";
 import { isWithinModificationWindow } from "@/lib/payment-safety";
+import { notify } from "@/lib/notifications";
 
 /**
  * Cancel one of the user's own bookings with 24-hour policy enforcement,
@@ -45,6 +46,25 @@ export async function cancelBookingAction(form: FormData) {
 
   if (booking.slot_id) await releaseAvailabilitySlot(admin, booking.slot_id);
   if (booking.daily_room_name) await revokeBookingVideoRoom(booking.daily_room_name);
+
+  const { data: profile } = await admin
+    .from("profiles")
+    .select("email,full_name,phone")
+    .eq("id", user.id)
+    .maybeSingle();
+  await notify(
+    "booking_cancelled",
+    {
+      reference: booking.id.slice(0, 8).toUpperCase(),
+      name: profile?.full_name,
+      email: profile?.email ?? user.email,
+      phone: profile?.phone,
+      details: booking.requested_start
+        ? [{ label: "Was scheduled", value: new Date(booking.requested_start).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" }) }]
+        : [],
+    },
+    {},
+  );
 
   revalidatePath("/account/bookings");
   redirect("/account/bookings?notice=cancelled");
@@ -118,6 +138,24 @@ export async function rescheduleBookingAction(form: FormData) {
       requested_start: claimed.startsAt,
     }).catch((err) => console.warn("[bookings:reschedule:daily]", err));
   }
+
+  const { data: profile } = await admin
+    .from("profiles")
+    .select("email,full_name,phone")
+    .eq("id", user.id)
+    .maybeSingle();
+  await notify(
+    "booking_rescheduled",
+    {
+      reference: booking.id.slice(0, 8).toUpperCase(),
+      name: profile?.full_name ?? user.fullName,
+      email: profile?.email ?? user.email,
+      phone: profile?.phone,
+      item: booking.offering_slug.replace(/-/g, " "),
+      details: [{ label: "New time", value: new Date(claimed.startsAt).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" }) }],
+    },
+    {},
+  );
 
   revalidatePath("/account/bookings");
   redirect("/account/bookings?notice=rescheduled");

@@ -10,6 +10,7 @@ import {
   requestConfirmationEmail,
 } from "@/lib/resend/templates";
 import { brand } from "@/lib/data";
+import { notify } from "@/lib/notifications";
 
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const phonePattern = /^[+()\d\s-]{7,20}$/;
@@ -81,6 +82,21 @@ export async function POST(request: Request) {
         const customer = requestConfirmationEmail({ name, reference, requestType: "contact enquiry", summary: message });
         customerEmailSent = (await sendEmail({ to: email, subject: customer.subject, html: customer.html })).ok;
       }
+      // Emails already went to both sides; add WhatsApp on both channels.
+      await notify(
+        "enquiry_received",
+        {
+          reference: reference.toUpperCase(),
+          name,
+          email: email || null,
+          phone,
+          details: [
+            { label: "Category", value: textValue(body.category, 50) || "general" },
+            { label: "Message", value: message.slice(0, 300) },
+          ],
+        },
+        { emailCustomer: false, emailAdmin: false },
+      );
       return apiSuccess({ reference, emailed: customerEmailSent, adminNotified: adminEmail.ok }, 201);
     }
     if (kind === "waitlist") {
@@ -129,6 +145,17 @@ export async function POST(request: Request) {
         });
         customerEmailSent = (await sendEmail({ to: email, subject: customer.subject, html: customer.html })).ok;
       }
+      await notify(
+        "community_application",
+        {
+          reference: reference.toUpperCase(),
+          name,
+          email: email || null,
+          phone,
+          details: intention ? [{ label: "Intention", value: intention.slice(0, 300) }] : [],
+        },
+        { emailCustomer: false, emailAdmin: false },
+      );
       return apiSuccess({ reference, emailed: customerEmailSent, adminNotified: adminEmail.ok }, 201);
     }
     return apiError("BAD_REQUEST", "Unknown submission type.", 422);

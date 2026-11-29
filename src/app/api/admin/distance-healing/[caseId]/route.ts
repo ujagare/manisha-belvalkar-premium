@@ -4,6 +4,7 @@ import { isSameOriginRequest } from "@/lib/security";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { DELIVERY_BUCKET, validImageSignature } from "@/lib/distance-healing";
+import { notify } from "@/lib/notifications";
 
 export const runtime = "nodejs";
 const STATUSES = ["submitted", "in_progress", "ready", "delivered", "completed", "cancelled"];
@@ -65,6 +66,26 @@ export async function POST(request: Request, { params }: { params: Promise<{ cas
     const { data, error } = await admin.from("distance_healing_cases").update({ status, staff_notes: notes, result_photo_path: resultPath, music_path: musicPath, ...timestamps }).eq("id", caseId).select("id,status").single();
     if (error) throw error;
     await admin.from("orders").update({ fulfillment_status: status === "completed" ? "completed" : status === "delivered" ? "delivered" : "processing", status: status === "completed" ? "completed" : "confirmed" }).eq("id", healingCase.order_id);
+    if (["in_progress", "ready", "delivered", "completed"].includes(status) && status !== healingCase.status) {
+      const { data: profile } = await admin
+        .from("profiles")
+        .select("email,full_name,phone")
+        .eq("id", healingCase.user_id)
+        .maybeSingle();
+      await notify(
+        "healing_update",
+        {
+          reference: healingCase.order_id.slice(0, 8).toUpperCase(),
+          name: profile?.full_name,
+          email: profile?.email,
+          phone: profile?.phone,
+          item: "Distance Healing",
+          details: [{ label: "Status", value: status.replace(/_/g, " ") }],
+        },
+        {},
+      );
+    }
+
     await admin.from("audit_logs").insert({ actor_user_id: user.id, action: "distance_healing.updated", entity_type: "distance_healing_case", entity_id: caseId, metadata: { status } });
     return apiSuccess({ case: data });
   } catch (error) {

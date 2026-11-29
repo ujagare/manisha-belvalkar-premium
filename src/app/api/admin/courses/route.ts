@@ -6,6 +6,7 @@ import { courses as staticCourses } from "@/lib/data";
 import { isSameOriginRequest } from "@/lib/security";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
+import { notify } from "@/lib/notifications";
 
 export const runtime = "nodejs";
 
@@ -572,7 +573,7 @@ export async function POST(request: Request) {
 
       const { data: targetProfile } = await admin
         .from("profiles")
-        .select("id,email,full_name")
+        .select("id,email,full_name,phone")
         .ilike("email", email)
         .maybeSingle();
 
@@ -608,6 +609,18 @@ export async function POST(request: Request) {
         });
         if (error) throw error;
       }
+
+      await notify(
+        "course_enrolled",
+        {
+          reference: courseSlug.toUpperCase().slice(0, 8),
+          name: targetProfile.full_name,
+          email: targetProfile.email,
+          phone: targetProfile.phone,
+          item: courseSlug.replace(/-/g, " "),
+        },
+        { emailCustomer: true, emailAdmin: false },
+      );
 
       await admin.from("audit_logs").insert({
         actor_user_id: user.id,

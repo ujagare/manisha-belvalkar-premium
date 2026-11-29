@@ -4,6 +4,7 @@ import { consumeRateLimit } from "@/lib/rate-limit";
 import { sendEmail } from "@/lib/resend/client";
 import { requestConfirmationEmail } from "@/lib/resend/templates";
 import { isSameOriginRequest } from "@/lib/security";
+import { notify, type NotificationEvent } from "@/lib/notifications";
 
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const allowedTypes = new Set(["contact enquiry", "product order", "course enrollment", "cart order", "session booking"]);
@@ -51,6 +52,29 @@ export async function POST(request: Request) {
       sendEmail({ to: brand.email, subject: `New ${requestType} - ${reference}`, html: admin.html }),
     ]);
     if (!customerResult.ok) return apiError("INTERNAL_ERROR", "Confirmation email could not be sent.", 503);
+
+    // Phone may arrive as a top-level field or inside the labelled details.
+    const phoneFromDetails = details.find((item) => /phone|whatsapp/i.test(item.label))?.value;
+    const eventByType: Record<string, NotificationEvent> = {
+      "contact enquiry": "enquiry_received",
+      "product order": "order_requested",
+      "course enrollment": "course_enquiry",
+      "cart order": "order_requested",
+      "session booking": "booking_requested",
+    };
+    await notify(
+      eventByType[requestType] ?? "enquiry_received",
+      {
+        reference,
+        name,
+        email,
+        phone: text(body.phone, 20) || phoneFromDetails || null,
+        summary,
+        details,
+      },
+      { emailCustomer: false, emailAdmin: false },
+    );
+
     return apiSuccess({ emailed: true, adminNotified: adminResult.ok });
   } catch (error) {
     console.error("[manual-confirmations]", error);

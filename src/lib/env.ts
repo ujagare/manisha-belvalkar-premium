@@ -15,6 +15,17 @@ export const serverEnv = {
   razorpayWebhookSecret: () => read("RAZORPAY_WEBHOOK_SECRET"),
   resendApiKey: () => read("RESEND_API_KEY"),
   resendFromEmail: () => read("RESEND_FROM_EMAIL"),
+  /** Admin inbox that receives a copy of every customer notification. */
+  adminEmail: () => read("ADMIN_EMAIL") ?? read("NOTIFICATION_ADMIN_EMAIL"),
+  /** Meta WhatsApp Cloud API credentials (server-only). */
+  whatsappAccessToken: () => read("WHATSAPP_ACCESS_TOKEN") ?? read("META_WHATSAPP_TOKEN"),
+  whatsappPhoneNumberId: () =>
+    read("WHATSAPP_PHONE_NUMBER_ID") ?? read("META_WHATSAPP_PHONE_NUMBER_ID"),
+  whatsappApiVersion: () => read("WHATSAPP_API_VERSION") ?? "v21.0",
+  /** Optional approved template used when the 24-hour customer window has passed. */
+  whatsappTemplateName: () => read("WHATSAPP_TEMPLATE_NAME"),
+  /** Admin WhatsApp number in E.164 (default: the studio number). */
+  whatsappAdminPhone: () => read("WHATSAPP_ADMIN_PHONE") ?? "919922246111",
   /**
    * Signs guest invoice links. A guest order has no session to authenticate
    * with, so the invoice URL carries an HMAC of the order id — only a holder of
@@ -80,6 +91,12 @@ export function isEmailConfigured() {
   return Boolean(
     serverEnv.resendApiKey() &&
       serverEnv.resendFromEmail(),
+  );
+}
+
+export function isWhatsAppConfigured() {
+  return Boolean(
+    serverEnv.whatsappAccessToken() && serverEnv.whatsappPhoneNumberId(),
   );
 }
 

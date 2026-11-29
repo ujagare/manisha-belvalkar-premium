@@ -9,6 +9,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import type { OrderItemType } from "@/lib/supabase/database.types";
 import { isSameOriginRequest } from "@/lib/security";
+import { notify } from "@/lib/notifications";
 import { calculateGstBreakdown } from "@/lib/gst";
 import {
   releaseAvailabilitySlot,
@@ -394,6 +395,21 @@ export async function POST(request: Request) {
       status: "created",
     });
     assertDatabaseSuccess(paymentInsert, "Payment insert");
+
+    // Notify customer + studio on every channel. Payment is still pending here;
+    // confirmation is sent by the webhook after capture.
+    await notify(
+      "order_requested",
+      {
+        reference: order.id.slice(0, 8).toUpperCase(),
+        name: customerName ?? pendingAddress?.recipient_name ?? user.user_metadata?.full_name as string | undefined,
+        email: user.email,
+        phone: customerDetails?.phone || pendingAddress?.phone,
+        item: orderTitle,
+        amount: `₹${(amountSubunits / 100).toLocaleString("en-IN")} ${currency}`,
+      },
+      { emailCustomer: false },
+    );
 
     // Payment order succeeded; prevent catch block from releasing the claimed slot.
     reservedSlotId = null;
