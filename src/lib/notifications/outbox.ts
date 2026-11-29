@@ -1,8 +1,9 @@
 import "server-only";
 
 import { createAdminClient } from "@/lib/supabase/admin";
-import { sendEmail } from "@/lib/resend/client";
+import { sendEmailRaw, type RawEmailInput } from "@/lib/resend/raw";
 import { backoffDelayMs, dedupeKey, isExhausted } from "./policy";
+import { createHash } from "node:crypto";
 import { sendWhatsAppText } from "./whatsapp";
 
 export type OutboxChannel = "email" | "whatsapp";
@@ -24,6 +25,7 @@ export interface OutboxRow {
   next_attempt_at: string;
   last_error: string | null;
   provider_id: string | null;
+  attachments: unknown;
   created_at: string;
   updated_at: string;
   sent_at: string | null;
@@ -37,6 +39,7 @@ export interface EnqueueInput {
   recipient: string;
   subject?: string | null;
   body: string;
+  attachments?: RawEmailInput["attachments"];
 }
 
 /** Persist one delivery. Duplicate keys are ignored (webhook-safe). */
@@ -60,6 +63,7 @@ export async function enqueueNotification(input: EnqueueInput): Promise<OutboxRo
         recipient: input.recipient,
         subject: input.subject ?? null,
         body: input.body,
+        attachments: input.attachments ?? null,
       },
       { onConflict: "dedupe_key", ignoreDuplicates: true },
     )
@@ -72,8 +76,14 @@ export async function enqueueNotification(input: EnqueueInput): Promise<OutboxRo
   return (data as OutboxRow | null) ?? null;
 }
 
+export interface DeliveryResult {
+  ok: boolean;
+  id?: string;
+  error?: string;
+}
+
 /** Atomically claim and deliver one queued row. Never throws. */
-export async function attemptNotification(row: OutboxRow): Promise<boolean> {
+export async function attemptNotification(row: OutboxRow): Promise<DeliveryResult> {
   const admin = createAdminClient();
   const now = new Date().toISOString();
 
@@ -86,11 +96,18 @@ export async function attemptNotification(row: OutboxRow): Promise<boolean> {
     .select("*")
     .maybeSingle();
 
-  if (claimError || !claimed) return false;
+  if (claimError || !claimed) {
+    return { ok: false, error: claimError?.message ?? "Row not claimable" };
+  }
 
   try {
     const result = row.channel === "email"
-      ? await sendEmail({ to: row.recipient, subject: row.subject ?? "Notification", html: row.body })
+      ? await sendEmailRaw({
+          to: row.recipient,
+          subject: row.subject ?? "Notification",
+          html: row.body,
+          attachments: (row.attachments as RawEmailInput["attachments"]) ?? undefined,
+        })
       : await sendWhatsAppText(row.recipient, row.body);
 
     if (result.ok) {
@@ -104,7 +121,7 @@ export async function attemptNotification(row: OutboxRow): Promise<boolean> {
           updated_at: new Date().toISOString(),
         })
         .eq("id", row.id);
-      return true;
+      return { ok: true, id: result.id };
     }
 
     const attempts = (claimed.attempts ?? 0) + 1;
@@ -119,20 +136,21 @@ export async function attemptNotification(row: OutboxRow): Promise<boolean> {
         updated_at: new Date().toISOString(),
       })
       .eq("id", row.id);
-    return false;
+    return { ok: false, error: result.error };
   } catch (error) {
     const attempts = (claimed.attempts ?? 0) + 1;
+    const message = (error as Error).message.slice(0, 500);
     await admin
       .from("notification_outbox")
       .update({
         status: isExhausted(attempts, claimed.max_attempts ?? 5) ? "dead" : "failed",
         attempts,
-        last_error: (error as Error).message.slice(0, 500),
+        last_error: message,
         next_attempt_at: new Date(Date.now() + backoffDelayMs(attempts)).toISOString(),
         updated_at: new Date().toISOString(),
       })
       .eq("id", row.id);
-    return false;
+    return { ok: false, error: message };
   }
 }
 
@@ -162,7 +180,7 @@ export async function drainOutbox(limit = 25) {
   }
   let delivered = 0;
   for (const row of (data ?? []) as OutboxRow[]) {
-    if (await attemptNotification(row)) delivered++;
+    if ((await attemptNotification(row)).ok) delivered++;
   }
   return { attempted: (data ?? []).length, delivered };
 }
@@ -184,5 +202,45 @@ export async function retryNotification(id: string): Promise<boolean> {
     .select("*")
     .maybeSingle();
   if (error || !data) return false;
-  return attemptNotification(data as OutboxRow);
+  return (await attemptNotification(data as OutboxRow)).ok;
+}
+
+/**
+ * Durable entry point for every feature that sends an email directly.
+ * Existing sendEmail() callers get outbox persistence + retry for free.
+ */
+export async function sendDurableEmail(input: RawEmailInput): Promise<DeliveryResult> {
+  const recipients = Array.isArray(input.to) ? input.to : [input.to];
+  const key = createHash("sha256")
+    .update(`${input.subject}|${input.html}|${recipients.join(",")}`)
+    .digest("hex")
+    .slice(0, 24);
+
+  const results = await Promise.all(
+    recipients.map(async (recipient) => {
+      const queued = await enqueueNotification({
+        event: "transactional_email",
+        reference: key,
+        channel: "email",
+        recipientType: "customer",
+        recipient,
+        subject: input.subject,
+        body: input.html,
+        attachments: input.attachments,
+      });
+      // If the outbox migration is not applied yet, fall back to a direct
+      // send so transactional email never breaks.
+      if (!queued) {
+        return sendEmailRaw({
+          to: recipient,
+          subject: input.subject,
+          html: input.html,
+          attachments: input.attachments,
+        });
+      }
+      return attemptNotification(queued);
+    }),
+  );
+  const failed = results.find((result) => !result.ok);
+  return failed ?? results[0] ?? { ok: false, error: "No recipients" };
 }

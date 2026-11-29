@@ -1,4 +1,5 @@
-export { getResend, sendEmail } from "./client";
+export { getResend } from "./raw";
+export { sendEmail } from "./client";
 export {
   enquiryAdminEmail,
   orderConfirmationEmail,
