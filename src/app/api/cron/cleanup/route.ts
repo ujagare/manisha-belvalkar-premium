@@ -6,6 +6,7 @@ import { extendDefaultAvailability, releaseExpiredSlotHolds } from "@/lib/bookin
 import { sendEmail, sessionReminderEmail } from "@/lib/resend";
 import { getSiteUrl } from "@/lib/site-url";
 import { notify } from "@/lib/notifications";
+import { drainOutbox } from "@/lib/notifications/outbox";
 
 export const runtime = "nodejs";
 
@@ -181,7 +182,10 @@ export async function GET(request: Request) {
       }
     }
 
-    return apiSuccess({ success: true, ...results });
+    // Retry any failed notification deliveries in the same scheduled pass.
+    const retried = await drainOutbox(50).catch(() => ({ attempted: 0, delivered: 0 }));
+
+    return apiSuccess({ success: true, ...results, retried });
   } catch (error) {
     console.error("[cron:cleanup]", error);
     return apiError("INTERNAL_ERROR", "Cron cleanup failed.", 500);

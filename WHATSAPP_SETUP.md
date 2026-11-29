@@ -90,7 +90,8 @@ ke andar delivery ke liye theek hai.
 - Har message pehle `notification_outbox` table me persist hota hai, phir bheja
   jata hai — provider down hone par bhi message nahi kho deta.
 - Failed deliveries **exponential backoff** (5m → 10m → 20m → 40m → 1h) se
-  automatically retry hoti hain (`/api/cron/notifications`, har 15 min).
+  automatically retry hoti hain (`/api/cron/notifications` + cleanup cron;
+  additional retries by admin desk se bhi trigger ho sakte hain).
 - 5 failed attempts ke baad row `dead` ho jata hai aur admin dashboard me dikhta hai.
 - Admin desk: **`/admin/notifications`** — status, attempts, error aur manual retry.
 - Webhook retries duplicate messages nahi banate (`dedupe_key` unique constraint).
