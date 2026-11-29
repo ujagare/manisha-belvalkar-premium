@@ -5,6 +5,7 @@ import { isSameOriginRequest } from "@/lib/security";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { DISTANCE_HEALING_SLUG, SOURCE_BUCKET, ensureDistanceHealingCase, validImageSignature } from "@/lib/distance-healing";
+import { notify } from "@/lib/notifications";
 
 export const runtime = "nodejs";
 const IMAGE_TYPES = new Map([["image/jpeg", "jpg"], ["image/png", "png"], ["image/webp", "webp"]]);
@@ -75,6 +76,26 @@ export async function POST(request: Request) {
       user_id: user.id, consent_type: "distance_healing_media_processing", policy_version: "2026-10-10",
       source: "distance-healing-submission", granted_at: now, metadata: { order_id: order.id, submission_method: method },
     });
+    const { data: profile } = await admin
+      .from("profiles")
+      .select("email,full_name,phone")
+      .eq("id", user.id)
+      .maybeSingle();
+    await notify(
+      "healing_submitted",
+      {
+        reference: order.id.slice(0, 8).toUpperCase(),
+        name: profile?.full_name,
+        email: profile?.email ?? user.email,
+        phone: profile?.phone,
+        item: "Distance Healing",
+        details: [
+          { label: "Intention", value: intention.slice(0, 300) },
+          { label: "Method", value: method === "whatsapp" ? "WhatsApp" : "Website photo" },
+        ],
+      },
+      {},
+    );
     return apiSuccess({ case: updated });
   } catch (error) {
     console.error("[distance-healing:submit]", { traceId, error });

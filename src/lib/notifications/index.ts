@@ -15,6 +15,11 @@ export type NotificationEvent =
   | "course_enquiry"
   | "enquiry_received"
   | "community_application"
+  | "waitlist_joined"
+  | "event_registered"
+  | "healing_submitted"
+  | "support_ticket"
+  | "refund_requested"
   | "course_enrolled"
   | "booking_requested"
   | "booking_confirmed"
@@ -58,6 +63,11 @@ const LABELS: Record<NotificationEvent, string> = {
   course_enquiry: "Course enquiry",
   enquiry_received: "New enquiry",
   community_application: "Community application",
+  waitlist_joined: "Waitlist signup",
+  event_registered: "Event registration",
+  healing_submitted: "Distance healing submission",
+  support_ticket: "Support request",
+  refund_requested: "Refund request",
   course_enrolled: "Course enrollment",
   booking_requested: "Session request received",
   booking_confirmed: "Session confirmed",
@@ -79,6 +89,11 @@ const CUSTOMER_LINES: Record<NotificationEvent, string> = {
   course_enquiry: "Thanks for your interest — we'll share the course details and next steps shortly.",
   enquiry_received: "Thanks for reaching out — we'll get back to you shortly.",
   community_application: "Thanks for your interest in the Magic Community — we'll be in touch soon.",
+  waitlist_joined: "You're on the list — we'll let you know as soon as there's an update.",
+  event_registered: "You're registered. We'll share the joining details shortly.",
+  healing_submitted: "We've received your distance healing request and intention.",
+  support_ticket: "We've received your support request and will get back to you shortly.",
+  refund_requested: "We've received your refund request and will review it shortly.",
   course_enrolled: "You're enrolled. Your course access is now active.",
   booking_requested: "We've received your session request and will confirm your slot shortly.",
   booking_confirmed: "Your session is confirmed. We look forward to speaking with you.",

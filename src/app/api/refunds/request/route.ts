@@ -3,6 +3,7 @@ import { consumeRateLimit } from "@/lib/rate-limit";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { isSameOriginRequest } from "@/lib/security";
+import { notify } from "@/lib/notifications";
 
 export async function POST(request: Request) {
   if (!isSameOriginRequest(request)) return apiError("FORBIDDEN", "Request origin is not allowed.", 403);
@@ -36,6 +37,22 @@ export async function POST(request: Request) {
       reason: reason || null, status: "requested", requested_by: user.id,
     }).select("id,status").single();
     if (error) throw error;
+    const { data: profile } = await admin
+      .from("profiles")
+      .select("email,full_name,phone")
+      .eq("id", user.id)
+      .maybeSingle();
+    await notify(
+      "refund_requested",
+      {
+        reference: order.id.slice(0, 8).toUpperCase(),
+        name: profile?.full_name,
+        email: profile?.email ?? user.email,
+        phone: profile?.phone,
+        details: [{ label: "Reason", value: reason || "Not specified" }],
+      },
+      {},
+    );
     return apiSuccess({ refund: data }, 201);
   } catch (error) {
     console.error("[refunds:request]", error);

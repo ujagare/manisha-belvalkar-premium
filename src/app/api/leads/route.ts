@@ -107,7 +107,19 @@ export async function POST(request: Request) {
       }).select("id").single();
       if (error?.code === "23505") return apiSuccess({ alreadyRegistered: true });
       if (error) throw error;
-      return apiSuccess({ reference: data.id.slice(0, 8) }, 201);
+      const reference = data.id.slice(0, 8);
+      await notify(
+        "waitlist_joined",
+        {
+          reference: reference.toUpperCase(),
+          name: name || undefined,
+          email: email || null,
+          phone,
+          details: [{ label: "Source", value: textValue(body.source, 80) || "website" }],
+        },
+        {},
+      );
+      return apiSuccess({ reference }, 201);
     }
     if (kind === "community") {
       const intention = textValue(body.intention, 1500);

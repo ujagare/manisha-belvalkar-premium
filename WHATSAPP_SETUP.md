@@ -12,7 +12,9 @@ Ab website **har important event** par customer aur studio (aap) dono ko
 | Session confirmed / rescheduled / cancelled | WhatsApp | WhatsApp |
 | Session reminder (T-24h / T-1h) | WhatsApp + email | WhatsApp + email |
 | Order dispatched / out for delivery / delivered | WhatsApp + email | WhatsApp + email |
-| Distance healing status update | WhatsApp | WhatsApp |
+| Distance healing request / status update | WhatsApp | WhatsApp |
+| Waitlist / event registration | WhatsApp | WhatsApp |
+| Support ticket / refund request | WhatsApp | WhatsApp |
 
 **Email (Resend) pehle se setup hai — abhi se kaam kar rahi hai.**
 WhatsApp tab chalega jab aap Meta Cloud API credentials `.env.local` mein

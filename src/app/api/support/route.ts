@@ -3,6 +3,7 @@ import { consumeRateLimit } from "@/lib/rate-limit";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { isSameOriginRequest } from "@/lib/security";
+import { notify } from "@/lib/notifications";
 
 export async function POST(request: Request) {
   if (!isSameOriginRequest(request)) return apiError("FORBIDDEN", "Request origin is not allowed.", 403);
@@ -23,6 +24,23 @@ export async function POST(request: Request) {
     }
     const { data, error } = await admin.from("support_tickets").insert({ user_id: user.id, order_id: orderId, subject, message }).select("id,status").single();
     if (error) throw error;
+    const { data: profile } = await admin
+      .from("profiles")
+      .select("email,full_name,phone")
+      .eq("id", user.id)
+      .maybeSingle();
+    await notify(
+      "support_ticket",
+      {
+        reference: data.id.slice(0, 8).toUpperCase(),
+        name: profile?.full_name,
+        email: profile?.email ?? user.email,
+        phone: profile?.phone,
+        item: subject,
+        details: [{ label: "Message", value: message.slice(0, 300) }],
+      },
+      {},
+    );
     return apiSuccess({ ticket: data }, 201);
   } catch (error) {
     console.error("[support:create]", error);

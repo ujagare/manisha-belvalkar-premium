@@ -408,7 +408,7 @@ export async function POST(request: Request) {
         item: orderTitle,
         amount: `₹${(amountSubunits / 100).toLocaleString("en-IN")} ${currency}`,
       },
-      { emailCustomer: false },
+      {},
     );
 
     // Payment order succeeded; prevent catch block from releasing the claimed slot.

@@ -619,7 +619,7 @@ export async function POST(request: Request) {
           phone: targetProfile.phone,
           item: courseSlug.replace(/-/g, " "),
         },
-        { emailCustomer: true, emailAdmin: false },
+        {},
       );
 
       await admin.from("audit_logs").insert({
