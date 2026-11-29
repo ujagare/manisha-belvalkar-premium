@@ -19,7 +19,7 @@ export async function sendEmail(input: {
   html: string;
   replyTo?: string;
   attachments?: Array<{ filename: string; content: string | Buffer; contentType?: string }>;
-}): Promise<{ ok: boolean; error?: string }> {
+}): Promise<{ ok: boolean; error?: string; id?: string }> {
   try {
     const client = getResend();
     const from = serverEnv.resendFromEmail();
@@ -34,7 +34,7 @@ export async function sendEmail(input: {
     });
     if (error) return { ok: false, error: error.message };
     if (!data?.id) return { ok: false, error: "Resend returned no message id" };
-    return { ok: true };
+    return { ok: true, id: data.id };
   } catch (error) {
     console.error("[resend:sendEmail]", (error as Error).message);
     return { ok: false, error: (error as Error).message };

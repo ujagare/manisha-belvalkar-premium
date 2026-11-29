@@ -8,6 +8,7 @@ export { normalizeWhatsAppPhone } from "./phone";
 export interface WhatsAppResult {
   ok: boolean;
   error?: string;
+  id?: string;
   /** true when credentials are missing — nothing was attempted. */
   skipped?: boolean;
 }
@@ -89,7 +90,7 @@ export async function sendWhatsAppText(
       console.error(`[whatsapp] send to ${mask(recipient)} failed: ${error}`);
       return { ok: false, error };
     }
-    return { ok: true };
+    return { ok: true, id: data.messages[0].id };
   } catch (error) {
     console.error(`[whatsapp] send to ${mask(recipient)} failed:`, (error as Error).message);
     return { ok: false, error: (error as Error).message };

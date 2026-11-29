@@ -42,6 +42,9 @@ WHATSAPP_PHONE_NUMBER_ID=123456789012345
 WHATSAPP_ADMIN_PHONE=919922246111
 # optional (admin email alag chahiye to):
 ADMIN_EMAIL=manishabelvalkar@gmail.com
+# optional: multiple recipients (comma separated)
+NOTIFICATION_ADMIN_EMAILS=manishabelvalkar@gmail.com,team@example.com
+NOTIFICATION_ADMIN_WHATSAPPS=919922246111,919876543210
 ```
 
 - `WHATSAPP_ADMIN_PHONE` = aapka WhatsApp number, E.164 format me (country
@@ -81,6 +84,16 @@ Agar template set nahi hai to system free-form text bhejta hai — jo 24 ghante
 ke andar delivery ke liye theek hai.
 
 ---
+
+## 🛡️ Enterprise delivery (already built in)
+
+- Har message pehle `notification_outbox` table me persist hota hai, phir bheja
+  jata hai — provider down hone par bhi message nahi kho deta.
+- Failed deliveries **exponential backoff** (5m → 10m → 20m → 40m → 1h) se
+  automatically retry hoti hain (`/api/cron/notifications`, har 15 min).
+- 5 failed attempts ke baad row `dead` ho jata hai aur admin dashboard me dikhta hai.
+- Admin desk: **`/admin/notifications`** — status, attempts, error aur manual retry.
+- Webhook retries duplicate messages nahi banate (`dedupe_key` unique constraint).
 
 ## Need help?
 

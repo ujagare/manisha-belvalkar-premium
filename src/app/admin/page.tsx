@@ -34,6 +34,12 @@ export default async function AdminPage() {
         <h1 className="mt-3 sm:mt-4 font-display text-3xl sm:text-5xl font-bold text-charcoal">
           Backend overview
         </h1>
+        <Link
+          href="/admin/notifications"
+          className="mt-6 inline-flex items-center gap-2 rounded-lg border border-gold/50 bg-white px-4 py-2.5 text-sm font-semibold text-primary transition hover:border-gold"
+        >
+          Notification outbox &amp; delivery log →
+        </Link>
         <div className="mt-7 sm:mt-10 grid gap-4 sm:gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {counts.map(([name, count]) =>
             name === "shipments" ? (

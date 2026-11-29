@@ -15,8 +15,11 @@ export const serverEnv = {
   razorpayWebhookSecret: () => read("RAZORPAY_WEBHOOK_SECRET"),
   resendApiKey: () => read("RESEND_API_KEY"),
   resendFromEmail: () => read("RESEND_FROM_EMAIL"),
-  /** Admin inbox that receives a copy of every customer notification. */
+  /** Admin inbox(es) that receive a copy of every customer notification. */
   adminEmail: () => read("ADMIN_EMAIL") ?? read("NOTIFICATION_ADMIN_EMAIL"),
+  adminEmails: () => read("NOTIFICATION_ADMIN_EMAILS"),
+  /** Additional admin WhatsApp numbers (comma separated, E.164). */
+  adminWhatsApps: () => read("NOTIFICATION_ADMIN_WHATSAPPS"),
   /** Meta WhatsApp Cloud API credentials (server-only). */
   whatsappAccessToken: () => read("WHATSAPP_ACCESS_TOKEN") ?? read("META_WHATSAPP_TOKEN"),
   whatsappPhoneNumberId: () =>

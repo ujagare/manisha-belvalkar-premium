@@ -2,9 +2,11 @@ import "server-only";
 
 import { brand } from "@/lib/data";
 import { serverEnv } from "@/lib/env";
-import { sendEmail } from "@/lib/resend/client";
 import { escapeHtml } from "@/lib/utils";
-import { adminWhatsAppPhone, sendWhatsAppText } from "./whatsapp";
+import { enqueueAndAttempt, type EnqueueInput } from "./outbox";
+import { adminWhatsAppPhone } from "./whatsapp";
+import { normalizeWhatsAppPhone } from "./phone";
+import { parseListEnv } from "./policy";
 
 export type NotificationEvent =
   | "order_requested"
@@ -170,39 +172,69 @@ export async function notify(
   const whatsapp = options.whatsapp ?? true;
 
   const subject = `[Manisha Belvalkar] ${LABELS[event]} · ${payload.reference}`;
-  const adminEmail = serverEnv.adminEmail() ?? brand.email;
   const customerText = customerMessage(event, payload);
   const adminText = adminMessage(event, payload);
-  const customerEmailLines = customerText.split("\n");
-  const adminEmailLines = adminText.split("\n");
+  const rows: EnqueueInput[] = [];
 
-  const jobs: Array<Promise<unknown>> = [];
+  // All deliveries are persisted first, then attempted. A provider outage
+  // leaves the row queued for the retry worker instead of losing the message.
+  if (emailCustomer && payload.email) {
+    rows.push({
+      event,
+      reference: payload.reference,
+      channel: "email",
+      recipientType: "customer",
+      recipient: payload.email,
+      subject,
+      body: emailHtml(LABELS[event], customerText.split("\n")),
+    });
+  }
+
+  if (emailAdmin) {
+    const adminEmails = parseListEnv(serverEnv.adminEmails(), [
+      serverEnv.adminEmail() ?? brand.email,
+    ]);
+    for (const email of adminEmails) {
+      rows.push({
+        event,
+        reference: payload.reference,
+        channel: "email",
+        recipientType: "admin",
+        recipient: email,
+        subject: `[ADMIN] ${subject}`,
+        body: emailHtml(`${LABELS[event]} — ADMIN COPY`, adminText.split("\n")),
+      });
+    }
+  }
 
   if (whatsapp) {
-    jobs.push(sendWhatsAppText(payload.phone, customerText));
-    const adminPhone = adminWhatsAppPhone();
-    if (adminPhone) jobs.push(sendWhatsAppText(adminPhone, adminText));
+    const customerPhone = normalizeWhatsAppPhone(payload.phone);
+    if (customerPhone) {
+      rows.push({
+        event,
+        reference: payload.reference,
+        channel: "whatsapp",
+        recipientType: "customer",
+        recipient: customerPhone,
+        body: customerText,
+      });
+    }
+    const adminPhones = parseListEnv(serverEnv.adminWhatsApps(), [
+      adminWhatsAppPhone() ?? brand.phone,
+    ])
+      .map((phone) => normalizeWhatsAppPhone(phone))
+      .filter((phone): phone is string => Boolean(phone));
+    for (const phone of adminPhones) {
+      rows.push({
+        event,
+        reference: payload.reference,
+        channel: "whatsapp",
+        recipientType: "admin",
+        recipient: phone,
+        body: adminText,
+      });
+    }
   }
 
-  if (emailCustomer && payload.email) {
-    jobs.push(
-      sendEmail({
-        to: payload.email,
-        subject,
-        html: emailHtml(LABELS[event], customerEmailLines),
-      }),
-    );
-  }
-
-  if (emailAdmin && adminEmail) {
-    jobs.push(
-      sendEmail({
-        to: adminEmail,
-        subject: `[ADMIN] ${subject}`,
-        html: emailHtml(`${LABELS[event]} — ADMIN COPY`, adminEmailLines),
-      }),
-    );
-  }
-
-  await Promise.allSettled(jobs);
+  if (rows.length) await enqueueAndAttempt(rows);
 }
