@@ -53,6 +53,7 @@ export default function ContactForm({ manualMode = false }: { manualMode?: boole
   const [fieldErrors, setFieldErrors] = useState<Partial<Record<FieldName, string | null>>>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [emailNotice, setEmailNotice] = useState(false);
   const [reference, setReference] = useState<string | null>(null);
   const [submittedSnapshot, setSubmittedSnapshot] = useState<{
     name: string;
@@ -93,6 +94,8 @@ export default function ContactForm({ manualMode = false }: { manualMode?: boole
 
     setReference(null);
     setIsSubmitting(true);
+    setError(null);
+    setEmailNotice(false);
     const honeypot = honeypotRef.current?.value ?? "";
     const composedMessage = topic ? `[${topic}]\n${form.message.trim()}` : form.message.trim();
 
@@ -126,9 +129,9 @@ export default function ContactForm({ manualMode = false }: { manualMode?: boole
         if (!response.ok) throw new Error(result?.error?.message ?? "SUBMIT_FAILED");
         setReference(result.reference);
         setSubmittedSnapshot({ ...form, message: composedMessage });
-        if (!result.emailed) {
-          setError("Your enquiry was saved, though the confirmation email could not be sent. Our team will still reach out.");
-        }
+        // Enquiry is safely stored (and both channels are notified server-side).
+        // A bounced confirmation address is a soft note, never a failed submit.
+        setEmailNotice(!result.emailed);
       }
     } catch {
       setError("We could not send your enquiry right now. Please try again or reach us directly on WhatsApp.");
@@ -144,6 +147,7 @@ export default function ContactForm({ manualMode = false }: { manualMode?: boole
     setTouched({});
     setFieldErrors({});
     setError(null);
+    setEmailNotice(false);
     setReference(null);
     setSubmittedSnapshot(null);
   };
@@ -182,11 +186,21 @@ export default function ContactForm({ manualMode = false }: { manualMode?: boole
             <p className="font-display text-xl font-medium text-charcoal">
               Enquiry received
             </p>
-            <p className="mt-2 text-sm leading-6 text-warmgray">
-              A confirmation email has been sent to{" "}
-              <span className="font-medium text-charcoal">{submittedSnapshot.email}</span>.
-              Dr. Manisha&apos;s desk responds personally within 24 hours.
-            </p>
+            {emailNotice ? (
+              <p className="mt-2 text-sm leading-6 text-warmgray">
+                Your enquiry is safely saved. The confirmation email could not be
+                delivered to{" "}
+                <span className="font-medium text-charcoal">{submittedSnapshot.email}</span>
+                , so please check the address or reach us on WhatsApp. Dr.
+                Manisha&apos;s desk responds personally within 24 hours.
+              </p>
+            ) : (
+              <p className="mt-2 text-sm leading-6 text-warmgray">
+                A confirmation email has been sent to{" "}
+                <span className="font-medium text-charcoal">{submittedSnapshot.email}</span>.
+                Dr. Manisha&apos;s desk responds personally within 24 hours.
+              </p>
+            )}
             <div className="mt-4 inline-flex items-center gap-2 rounded-md border border-charcoal/10 bg-white px-3 py-1.5 font-mono text-xs tabular-nums text-charcoal">
               <span className="text-warmgray">Reference</span>
               <span>{reference}</span>
