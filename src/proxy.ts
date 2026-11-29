@@ -33,7 +33,7 @@ function buildCspHeaders(request: NextRequest) {
     "img-src 'self' data: blob: https:",
     "font-src 'self' data:",
     "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://api.razorpay.com https://lumberjack.razorpay.com https://*.daily.co wss://*.daily.co https://www.google-analytics.com https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com",
-    "frame-src https://api.razorpay.com https://checkout.razorpay.com https://*.daily.co https://www.googletagmanager.com",
+    "frame-src https://api.razorpay.com https://checkout.razorpay.com https://*.daily.co https://www.googletagmanager.com https://www.youtube-nocookie.com https://www.youtube.com",
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",

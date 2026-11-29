@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 
 import { gsap, ScrollTrigger, useGSAP } from "@/lib/gsap";
+import AboutFilm from "@/components/about/AboutFilm";
 import styles from "@/app/about/page.module.css";
 
 interface AwardInfo {
@@ -384,6 +385,10 @@ export default function AboutChoreography({
             scrub: 0.9,
           },
         });
+
+        // 6b. Editorial film feature reveal
+        observeRevealGroup("[data-film-head]", { stagger: 0, y: 22 });
+        observeRevealGroup("[data-film-frame]", { stagger: 0, y: 28 });
 
         // 6. Recognition & Press scale-in + stagger
         observeRevealGroup("[data-recognition-head]", { stagger: 0, y: 22 });
@@ -878,6 +883,8 @@ export default function AboutChoreography({
           </div>
         </div>
       </section>
+
+      <AboutFilm />
 
       {/* 7. Recognition, Press & Haptic CTA */}
       <section
