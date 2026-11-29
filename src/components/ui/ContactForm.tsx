@@ -127,11 +127,19 @@ export default function ContactForm({ manualMode = false }: { manualMode?: boole
         });
         const result = await response.json().catch(() => null);
         if (!response.ok) throw new Error(result?.error?.message ?? "SUBMIT_FAILED");
+        // Anti-bot gate silently drops spam. Earlier this fell through to the
+        // success panel and was misreported as "confirmation email not sent".
+        if (result?.dropped) {
+          setError(
+            "We couldn't accept that submission. Please write a short personal note and try again, or message us on WhatsApp.",
+          );
+          return;
+        }
         setReference(result.reference);
         setSubmittedSnapshot({ ...form, message: composedMessage });
         // Enquiry is safely stored (and both channels are notified server-side).
         // A bounced confirmation address is a soft note, never a failed submit.
-        setEmailNotice(!result.emailed);
+        setEmailNotice(result?.emailed === false);
       }
     } catch {
       setError("We could not send your enquiry right now. Please try again or reach us directly on WhatsApp.");
