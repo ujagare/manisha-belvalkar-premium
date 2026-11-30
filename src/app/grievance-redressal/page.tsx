@@ -3,7 +3,7 @@ import LegalPage, { type LegalSection } from "@/components/legal/LegalPage";
 
 export const metadata: Metadata = {
   title: "Grievance Redressal",
-  description: "How to raise and escalate a consumer or privacy grievance with Manisha Belvalkar.",
+  description: "How to raise, track and escalate a consumer or privacy grievance with Manisha Belvalkar, including contact details and expected response timelines.",
   alternates: { canonical: "/grievance-redressal" },
 };
 

@@ -6,8 +6,8 @@ import PageHero from "@/components/ui/PageHero";
 import { journeySteps } from "@/lib/phase-two-data";
 
 export const metadata: Metadata = {
- title: "How It Works", description: "From choosing an offering to confirmation, preparation, delivery, and continued support.", alternates: { canonical: "/how-it-works" },
-  ...socialMeta({ title: "How It Works", description: "From choosing an offering to confirmation, preparation, delivery, and continued support.", image: "/images/page-heroes/transformation-hero.webp", path: "/how-it-works" }),
+ title: "How It Works", description: "See how a session works with Dr. Manisha Belvalkar — from choosing an offering and confirming your slot to preparation, delivery and continued support.", alternates: { canonical: "/how-it-works" },
+  ...socialMeta({ title: "How It Works", description: "See how a session works with Dr. Manisha Belvalkar — from choosing an offering and confirming your slot to preparation, delivery and continued support.", image: "/images/page-heroes/transformation-hero.webp", path: "/how-it-works" }),
 };
 
 export default function HowItWorksPage() {

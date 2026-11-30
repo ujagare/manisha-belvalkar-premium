@@ -3,7 +3,7 @@ import LegalPage, { type LegalSection } from "@/components/legal/LegalPage";
 
 export const metadata: Metadata = {
   title: "Disclaimer",
-  description: "Important limitations relating to spiritual guidance, Tarot, healing, mentoring, and wellbeing content.",
+  description: "Important limits on spiritual guidance, Tarot, healing, mentoring and wellbeing content — how our offerings support reflection without replacing professional advice.",
   alternates: { canonical: "/disclaimer" },
 };
 

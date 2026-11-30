@@ -67,7 +67,9 @@ export default async function CategoryPage({ params }: Props) {
   return (
     <>
       <BreadcrumbJsonLd items={[{ name: "Home", path: "/" }, { name: "Shop", path: "/products" }, { name: label, path: `/collections/${category}` }]} />
-      <h1 className="sr-only">{label} collection</h1>
+      {/* PageHero already renders the visible H1. Keep this as a paragraph so
+          screen readers retain the context without creating a duplicate H1. */}
+      <p className="sr-only">{label} collection</p>
       <PageHero
         eyebrow="Sacred Shop · Collection"
         image="/images/shakti-cards-and-book.webp"

@@ -3,7 +3,7 @@ import LegalPage, { type LegalSection } from "@/components/legal/LegalPage";
 
 export const metadata: Metadata = {
   title: "Shipping and Delivery Policy",
-  description: "Dispatch, delivery, tracking, and damaged parcel information for physical products.",
+  description: "How physical products are packed, dispatched and delivered, with tracking details, delivery timelines and guidance for damaged or incorrect parcels.",
   alternates: { canonical: "/shipping-delivery-policy" },
 };
 

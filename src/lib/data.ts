@@ -672,6 +672,8 @@ export const products: Product[] = [
     category: "oracle",
     description:
       "The SHAKTI companion book holds the wisdom of the 51 Shakti Peethas, with guidance created to support your daily spiritual practice.",
+    seoDescription:
+      "The SHAKTI companion guidebook holds the wisdom of the 51 Shakti Peethas, with reflections and practices for a steady daily spiritual routine. A meaningful gift and altar keepsake.",
     price: 1999,
     badge: "Complete Set",
     image: "/images/shakti-goddess-oracle-book.webp",
@@ -781,6 +783,8 @@ export const products: Product[] = [
     category: "ritual",
     description:
       "Good Health Rituals created to support wellness, calm and energetic balance through gentle guided spiritual practice.",
+    seoDescription:
+      "Good Health Rituals from Manisha Belvalkar support wellness, calm and energetic balance through gentle guided spiritual practice. Created with healing intention for home use.",
     price: 9999,
     badge: "Ritual",
     image: "/images/home-cards/healing-session.webp",
@@ -815,6 +819,8 @@ export const products: Product[] = [
     category: "ritual",
     description:
       "A personal Tarot reading for clear, reflective guidance around your present questions, patterns and next steps.",
+    seoDescription:
+      "A personal Tarot reading with Dr. Manisha Belvalkar offers clear, reflective guidance on your present questions, recurring patterns and practical next steps. Book in Mumbai, Pune or online.",
     price: 24000,
     badge: "Reading",
     image: "/images/products-reference/golden-yantra-candlelight.webp",
@@ -1291,6 +1297,8 @@ export const healingServices: HealingService[] = [
     format: "Distance · 1 session",
     description:
       "Receive the same healing care remotely. Distance healing supports balance, relief and energetic calm from any location.",
+    seoDescription:
+      "Receive distance healing from Dr. Manisha Belvalkar wherever you are. This remote session supports balance, relief and energetic calm, with follow-up guidance included after your appointment.",
     features: [
       "Works across any location",
       "Scheduled at your convenience",

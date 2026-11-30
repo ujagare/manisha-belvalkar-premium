@@ -138,6 +138,44 @@ const orgSchema = {
   // sameAs: add real Instagram/Facebook/YouTube profile URLs here when available
 };
 
+/**
+ * Separate LocalBusiness entities for each physical service location. Keeping
+ * them distinct (rather than one business with two addresses) lets search
+ * engines understand the Mumbai and Pune offerings independently.
+ */
+function localBusinessSchema(
+  locality: "Mumbai" | "Pune",
+  address: Record<string, string>,
+) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "LocalBusiness",
+    "@id": `https://www.manishabelvalkar.com/#localbusiness-${locality.toLowerCase()}`,
+    name: `Manisha Belvalkar — ${locality} sessions`,
+    url: "https://www.manishabelvalkar.com",
+    image: "https://www.manishabelvalkar.com/images/manisha/manisha-courses-mentor.webp",
+    telephone: "+91-9922246111",
+    email: "manishabelvalkar@gmail.com",
+    priceRange: "₹899 - ₹25,000",
+    address: {
+      "@type": "PostalAddress",
+      ...address,
+      addressLocality: locality,
+      addressRegion: "Maharashtra",
+      addressCountry: "IN",
+    },
+    areaServed: locality === "Mumbai" ? ["Mumbai", "Navi Mumbai", "Thane"] : ["Pune", "PCMC"],
+    founder: { "@id": "https://www.manishabelvalkar.com/#person" },
+  };
+}
+
+const mumbaiLocalSchema = localBusinessSchema("Mumbai", {
+  streetAddress: "501, New Pushpanjali, Prabhadevi",
+  postalCode: "400028",
+});
+
+const puneLocalSchema = localBusinessSchema("Pune", {});
+
 const webSchema = {
   "@context": "https://schema.org",
   "@type": "WebSite",
@@ -181,6 +219,14 @@ export default async function RootLayout({
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(orgSchema) }}
+        />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(mumbaiLocalSchema) }}
+        />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(puneLocalSchema) }}
         />
         <script
           type="application/ld+json"

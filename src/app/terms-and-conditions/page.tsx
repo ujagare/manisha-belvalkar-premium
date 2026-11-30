@@ -3,7 +3,7 @@ import LegalPage, { type LegalSection } from "@/components/legal/LegalPage";
 
 export const metadata: Metadata = {
   title: "Terms and Conditions",
-  description: "Terms governing use of the Manisha Belvalkar website, services, courses, and products.",
+  description: "Terms governing use of the Manisha Belvalkar website, private sessions, courses, products, payments and client conduct. Read the full terms before booking.",
   alternates: { canonical: "/terms-and-conditions" },
 };
 

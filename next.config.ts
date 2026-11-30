@@ -21,6 +21,9 @@ const nextConfig: NextConfig = {
       // Catalog stubs that were never published: real 308s, no soft 404s.
       { source: "/products/shakti-combo-pack", destination: "/products", permanent: true },
       { source: "/products/whatsapp-workshops", destination: "/products", permanent: true },
+      // This collection was never published: it rendered a 404 page with HTTP
+      // 200 and a self-canonical. Redirect it instead of leaving a soft 404.
+      { source: "/collections/book", destination: "/products", permanent: true },
     ];
   },
   async headers() {

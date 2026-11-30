@@ -10,7 +10,7 @@ import { Newspaper, Quote } from "lucide-react";
 export const metadata: Metadata = {
   title: "Media & Press — Manisha Belvalkar",
   description:
-    "Dr. Manisha Belvalkar in the press — interviews, features, articles on Tarot, healing and spiritual wellbeing.",
+    "Dr. Manisha Belvalkar in the press — interviews, features and articles on Tarot, healing, Goddess practices and spiritual wellbeing in Mumbai and Pune.",
   alternates: { canonical: "/media" },
 };
 

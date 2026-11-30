@@ -3,7 +3,7 @@ import LegalPage, { type LegalSection } from "@/components/legal/LegalPage";
 
 export const metadata: Metadata = {
   title: "Privacy Policy",
-  description: "How Manisha Belvalkar collects, uses, protects, and manages personal information.",
+  description: "How Manisha Belvalkar collects, uses, protects and manages your personal information, including bookings, orders, payments, cookies and your privacy rights.",
   alternates: { canonical: "/privacy-policy" },
 };
 

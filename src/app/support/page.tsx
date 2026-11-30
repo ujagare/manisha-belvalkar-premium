@@ -7,8 +7,8 @@ import { brand } from "@/lib/data";
 import SupportTicketForm from "@/components/backend/SupportTicketForm";
 
 export const metadata: Metadata = {
- title: "Customer Support", description: "Help with bookings, orders, delivery, account access, refunds, and grievances.", alternates: { canonical: "/support" },
-  ...socialMeta({ title: "Customer Support", description: "Help with bookings, orders, delivery, account access, refunds, and grievances.", image: "/images/manisha/manisha-connect-portrait.webp", path: "/support" }),
+ title: "Customer Support", description: "Get help with bookings, orders, delivery, account access, payments, refunds and grievances. Find the right support route and contact the studio team.", alternates: { canonical: "/support" },
+  ...socialMeta({ title: "Customer Support", description: "Get help with bookings, orders, delivery, account access, payments, refunds and grievances. Find the right support route and contact the studio team.", image: "/images/manisha/manisha-connect-portrait.webp", path: "/support" }),
 };
 
 const topics = [

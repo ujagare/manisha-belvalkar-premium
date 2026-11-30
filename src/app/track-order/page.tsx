@@ -4,9 +4,9 @@ import { ArrowLeft } from "lucide-react";
 import TrackOrderClient from "@/components/shipping/TrackOrderClient";
 
 export const metadata: Metadata = {
-  title: "Track Your Order — Live Shiprocket Courier Tracking",
+  title: "Track Your Order — Live Courier Status",
   description:
-    "Track your Manisha Belvalkar sacred shop order live using your Shiprocket AWB tracking number or Order Reference.",
+    "Track your Manisha Belvalkar sacred shop order live with a Shiprocket AWB number or order reference, and see current courier status and delivery updates.",
   alternates: { canonical: "/track-order" },
 };
 

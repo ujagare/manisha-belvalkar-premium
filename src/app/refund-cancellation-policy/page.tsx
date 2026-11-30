@@ -3,7 +3,7 @@ import LegalPage, { type LegalSection } from "@/components/legal/LegalPage";
 
 export const metadata: Metadata = {
   title: "Refund and Cancellation Policy",
-  description: "Cancellation, rescheduling, return, and refund rules for sessions, courses, and products.",
+  description: "Clear rules for cancelling or rescheduling sessions, returning products and requesting refunds, including eligibility, timelines and how to submit a request.",
   alternates: { canonical: "/refund-cancellation-policy" },
 };
 
