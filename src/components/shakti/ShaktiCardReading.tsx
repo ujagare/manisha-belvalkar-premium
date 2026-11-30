@@ -362,10 +362,18 @@ export default function ShaktiCardReading({
     >
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_72%_45%,rgba(153,42,29,0.94)_0%,rgba(70,16,13,0.94)_39%,rgba(25,7,7,1)_78%)]" />
 
-      {showBuyButton && phase === "idle" ? (
-        <h1 className="home-hero-wordmark absolute left-1/2 top-[4.65rem] z-30 -translate-x-1/2 whitespace-nowrap text-center font-serif text-3xl font-medium leading-none tracking-[0.14em] text-[#e8c96a] sm:top-24 sm:text-6xl sm:tracking-[0.1em] lg:top-24 lg:text-7xl">
-          SHAKTI
+      {showBuyButton ? (
+        <h1 className="sr-only">
+          Dr. Manisha Belvalkar — Spiritual Mentor, Tarot Reader &amp; Energy Healer
         </h1>
+      ) : null}
+      {showBuyButton && phase === "idle" ? (
+        <span
+          aria-hidden="true"
+          className="home-hero-wordmark absolute left-1/2 top-[4.65rem] z-30 -translate-x-1/2 whitespace-nowrap text-center font-serif text-3xl font-medium leading-none tracking-[0.14em] text-[#e8c96a] sm:top-24 sm:text-6xl sm:tracking-[0.1em] lg:top-24 lg:text-7xl"
+        >
+          SHAKTI
+        </span>
       ) : null}
 
       <div className={`relative mx-auto max-w-[100rem] ${sectionHeight}`}>

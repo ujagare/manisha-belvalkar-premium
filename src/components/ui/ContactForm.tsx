@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useRef } from "react";
+import { useEffect, useState, useRef } from "react";
 import Link from "next/link";
 import { ArrowUpRight, Check, MessageCircle } from "lucide-react";
 import {
@@ -62,6 +62,10 @@ export default function ContactForm({ manualMode = false }: { manualMode?: boole
     message: string;
   } | null>(null);
   const honeypotRef = useRef<HTMLInputElement>(null);
+  // Anti-bot timing signal: set once when the form mounts. Bots submit within
+  // milliseconds; humans need at least a second to read and fill the form.
+  const formStartedAt = useRef(0);
+  useEffect(() => { formStartedAt.current = Date.now(); }, []);
 
   const handleBlur = (field: FieldName) => {
     setTouched((prev) => ({ ...prev, [field]: true }));
@@ -123,6 +127,7 @@ export default function ContactForm({ manualMode = false }: { manualMode?: boole
             consent,
             sourcePath: window.location.pathname,
             company_website: honeypot,
+            form_started_at: formStartedAt.current || undefined,
           }),
         });
         const result = await response.json().catch(() => null);

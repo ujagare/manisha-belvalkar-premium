@@ -110,7 +110,7 @@ export default function HomeBelowFold() {
               </div>
 
               <div className="flex flex-col p-4 sm:p-8 lg:p-10 xl:p-12">
-                <div className="flex items-center justify-between gap-4 sm:gap-6"><p className="text-[0.66rem] font-semibold tracking-[0.16em] text-primary">{slide.eyebrow}</p><span className="font-serif text-2xl italic text-gold-deep/45 sm:text-4xl">{slide.number}</span></div>
+                <div className="flex items-center justify-between gap-4 sm:gap-6"><p className="text-[0.66rem] font-semibold tracking-[0.16em] text-primary">{slide.eyebrow}</p><span className="font-serif text-2xl italic text-gold-deep/80 sm:text-4xl">{slide.number}</span></div>
                 <h3 className="mt-2.5 max-w-3xl text-balance font-display text-[1.6rem] font-semibold leading-[1.06] tracking-[-0.035em] sm:mt-6 sm:text-5xl xl:text-[4rem]">{slide.title}</h3>
                 <p className="mt-3 max-w-2xl text-sm leading-6 text-warmgray sm:mt-6 sm:text-lg sm:leading-8">{slide.description}</p>
                 <div className="mt-4 border-y border-primary/15 sm:mt-9">

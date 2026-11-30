@@ -12,27 +12,11 @@ import {
 import { brand } from "@/lib/data";
 import { notify } from "@/lib/notifications";
 
+import { DUPLICATE_WINDOW_MS, isGibberish, isHoneypotTriggered, isTooFast } from "@/lib/anti-bot";
+
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const phonePattern = /^[+()\d\s-]{7,20}$/;
 const textValue = (value: unknown, max: number) => typeof value === "string" ? value.trim().slice(0, max) : "";
-
-/** Anti-bot: hidden honeypot field that real humans never fill. */
-function isHoneypotTriggered(body: Record<string, unknown>) {
-  const trap = textValue(body.company_website, 254) || textValue(body.url, 254);
-  return trap.length > 0;
-}
-
-/** Anti-bot: reject gibberish bot payloads (long, single 'word', random-case). */
-function isGibberish(value: string, minLen = 12) {
-  if (value.length < minLen) return false;
-  // A real sentence almost always has whitespace. Bots send one long random blob.
-  if (!/\s/.test(value)) return true;
-  // A real word/sentence contains vowels; pure consonant runs signal bot noise.
-  const letters = value.replace(/[^a-zA-Z]/g, "");
-  if (letters.length >= max(8, minLen) && !/[aeiouAEIOU]/i.test(letters)) return true;
-  return false;
-}
-function max(a: number, b: number) { return a > b ? a : b; }
 
 export async function POST(request: Request) {
   const traceId = requestId(request);
@@ -43,7 +27,7 @@ export async function POST(request: Request) {
     }
     const body = await readJsonObject(request, 12_288);
     // Anti-bot: silently drop honeypot-filled submissions without inserting/emailing.
-    if (isHoneypotTriggered(body)) {
+    if (isHoneypotTriggered(body) || isTooFast(body)) {
       return apiSuccess({ dropped: true }, 201);
     }
     if (!body.consent) return apiError("BAD_REQUEST", "Consent is required.", 422);
@@ -61,7 +45,17 @@ export async function POST(request: Request) {
       const message = textValue(body.message, 3000);
       if (!name || !message || !email || !phone) return apiError("BAD_REQUEST", "Name, email, phone and message are required.", 422);
       // Anti-bot: drop gibberish messages/names silently (no insert, no email).
-      if (isGibberish(message) || isGibberish(name, 8)) {
+      if (isGibberish(message) || isGibberish(name, 4)) {
+        return apiSuccess({ dropped: true }, 201);
+      }
+      // Bot bursts repeat the same contact within seconds. Drop the second
+      // submission before it reaches the database or the notification outbox.
+      const since = new Date(Date.now() - DUPLICATE_WINDOW_MS).toISOString();
+      const recent = await Promise.all([
+        admin.from("enquiries").select("id").eq("email", email).gte("created_at", since).limit(1),
+        admin.from("enquiries").select("id").eq("phone", phone).gte("created_at", since).limit(1),
+      ]);
+      if (recent.some((query) => (query.data?.length ?? 0) > 0)) {
         return apiSuccess({ dropped: true }, 201);
       }
       const { data, error } = await admin.from("enquiries").insert({
