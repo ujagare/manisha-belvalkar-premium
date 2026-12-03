@@ -176,10 +176,14 @@ const mumbaiLocalSchema = localBusinessSchema("Mumbai", {
 
 // Keep this in sync with the verified Google Business Profile address so
 // name/address/phone signals agree across Google and the website.
-const puneLocalSchema = localBusinessSchema("Pune", {
-  streetAddress: "B211, Krishnanagar Housing Society, Near Mhatre Bridge, Erandwane Gaon",
-  postalCode: "411004",
-});
+const puneLocalSchema = {
+  ...localBusinessSchema("Pune", {
+    streetAddress: "B211, Krishnanagar Housing Society, Near Mhatre Bridge, Erandwane Gaon",
+    postalCode: "411004",
+  }),
+  // Verified Google Business Profile for this location (kgmid /g/11zky4wvfl).
+  sameAs: ["https://share.google/VyUAojr5wUMk8KVlN"],
+};
 
 const webSchema = {
   "@context": "https://schema.org",
