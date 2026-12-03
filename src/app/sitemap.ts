@@ -25,6 +25,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${BASE}/shakti`, lastModified: now, changeFrequency: "monthly", priority: 0.9 },
     { url: `${BASE}/services`, lastModified: now, changeFrequency: "monthly", priority: 0.9 },
     { url: `${BASE}/mentoring`, lastModified: now, changeFrequency: "monthly", priority: 0.8 },
+    { url: `${BASE}/life-coach-pune`, lastModified: now, changeFrequency: "monthly", priority: 0.8 },
+    { url: `${BASE}/tarot-reader-pune`, lastModified: now, changeFrequency: "monthly", priority: 0.8 },
     { url: `${BASE}/healing`, lastModified: now, changeFrequency: "monthly", priority: 0.8 },
     { url: `${BASE}/courses`, lastModified: now, changeFrequency: "monthly", priority: 0.9 },
     { url: `${BASE}/products`, lastModified: now, changeFrequency: "weekly", priority: 0.9 },

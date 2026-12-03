@@ -176,6 +176,44 @@ export const insights: InsightArticle[] = [
     datePublished: "2026-10-07",
     dateModified: "2026-10-16",
   },
+  {
+    slug: "free-life-coach-guide",
+    title: "A free guide to life coaching: where to begin",
+    seoTitle: "Free Life Coach Guide",
+    description: "Start with one honest question and a small, repeatable reflection practice — no paid session needed.",
+    seoDescription: "A free guide to life coaching: start with one honest question, a simple reflection practice and realistic next steps. Know when coaching helps and when to seek professional support.",
+    category: "Foundations",
+    readTime: "6 min read",
+    image: "/images/page-heroes/mentoring-hero.webp",
+    imageAlt: "A calm mentoring space prepared for quiet reflection",
+    introduction: "You do not need to book a coach to begin coaching yourself. A little structure, an honest question and ten minutes a day can reveal more than months of scattered thinking. Here is a free way to start, and a clear sense of when extra support is worth paying for.",
+    sections: [
+      {
+        heading: "Begin with one question, not a whole life plan",
+        paragraphs: ["The most useful question is specific enough to answer and open enough to be interesting. Avoid questions with a yes/no answer or ones that ask someone else to decide for you."],
+        points: ["What keeps returning even when I try to change it?", "Which decision am I avoiding, and what am I afraid will happen?", "What would feel different if this were clearer?", "What do I already know but keep overriding?"],
+      },
+      {
+        heading: "Use a simple three-part reflection",
+        paragraphs: ["Write for ten minutes: what happened, what I noticed in myself, and what I want to try next. Keep the language ordinary and specific. You are looking for patterns, not a perfect interpretation."],
+        points: ["Notice: facts without judgement.", "Name: the feeling, need or pattern underneath.", "Choose: one small action for the next seven days."],
+      },
+      {
+        heading: "Know what coaching can and cannot do",
+        paragraphs: ["Coaching helps with clarity, accountability and perspective. It does not diagnose or treat a medical or mental-health condition, and it does not replace a doctor, therapist, lawyer or financial adviser. If distress is intense or safety is a concern, contact a qualified professional first."],
+      },
+      {
+        heading: "When a paid session is worth it",
+        paragraphs: ["Consider a coach when the same blind spot survives your best self-reflection, when a decision has consequences you do not want to carry alone, or when you need a steady, confidential witness to your thinking. Start with one session and see whether the approach suits you."],
+        points: ["Come with a theme, not a perfect script.", "Ask how the coach works and what the session includes.", "Keep your own judgement — insight should expand your choices, not replace them."],
+      },
+    ],
+    takeaway: "Free self-coaching starts with one honest question and a small weekly practice. Paid support is useful when you need depth, perspective and someone steady to think with you.",
+    relatedHref: "/life-coach-pune",
+    relatedLabel: "Life coaching in Pune",
+    datePublished: "2026-12-03",
+    dateModified: "2026-12-03",
+  },
 ];
 
 export function getInsight(slug: string) {
