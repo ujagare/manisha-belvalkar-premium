@@ -14,6 +14,9 @@ export default function robots(): MetadataRoute.Robots {
           "/signup",
           "/app",
           "/app/",
+          // Font/image build assets were being crawled as pages. CSS and JS stay
+          // crawlable so Google can still render the site correctly.
+          "/_next/static/media/",
         ],
       },
     ],

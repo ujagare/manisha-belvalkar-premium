@@ -24,6 +24,18 @@ const nextConfig: NextConfig = {
       // This collection was never published: it rendered a 404 page with HTTP
       // 200 and a self-canonical. Redirect it instead of leaving a soft 404.
       { source: "/collections/book", destination: "/products", permanent: true },
+      // Legacy WordPress-era URLs still crawled by Google (404 / not-indexed).
+      // Map each one to its live equivalent so link equity is not lost.
+      { source: "/product-page/soul-purpose-reading", destination: "/services/soul-purpose-reading", permanent: true },
+      { source: "/product-page/tarot-consultation-30-min", destination: "/services/tarot-consultation-30", permanent: true },
+      { source: "/product-page/living-laxmi", destination: "/products", permanent: true },
+      { source: "/product-page/name-change-numerology", destination: "/services", permanent: true },
+      { source: "/general-1", destination: "/insights", permanent: true },
+      { source: "/copy-of-vastu", destination: "/products/vastu-healing-frames", permanent: true },
+      { source: "/copy-of-numerology", destination: "/services", permanent: true },
+      { source: "/copy-of-astrology", destination: "/services", permanent: true },
+      { source: "/category/astrology", destination: "/services", permanent: true },
+      { source: "/s-projects-side-by-side", destination: "/", permanent: true },
     ];
   },
   async headers() {
