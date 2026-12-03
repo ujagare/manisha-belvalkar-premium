@@ -14,7 +14,7 @@ const description =
   "Looking for a Tarot reader in Pune? Book a private Tarot consultation with Dr. Manisha Belvalkar — 30+ years of practice, in Erandwane or online.";
 
 export const metadata: Metadata = {
-  title: "Tarot Reader in Pune — Manisha Belvalkar",
+  title: "Tarot Reader in Pune — Consultations",
   description,
   alternates: { canonical: "/tarot-reader-pune" },
   ...socialMeta({
