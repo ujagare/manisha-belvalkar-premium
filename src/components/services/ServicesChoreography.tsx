@@ -2230,6 +2230,26 @@ export default function ServicesChoreography({
               </div>
             ))}
           </div>
+
+          <p className="mt-10 max-w-2xl text-sm leading-6 text-[#644d43] sm:mt-12 sm:text-base sm:leading-7">
+            Prefer to meet in person? Explore{" "}
+            <Link
+              href="/life-coach-pune"
+              aria-label="Life coaching in Pune"
+              className="font-semibold text-[#a81414] underline decoration-[#c7a23b]/40 underline-offset-4 transition-colors hover:text-[#6b0b0b] hover:decoration-[#6b0b0b]/60"
+            >
+              life coaching in Pune
+            </Link>{" "}
+            or a{" "}
+            <Link
+              href="/tarot-reader-pune"
+              aria-label="Tarot reader in Pune"
+              className="font-semibold text-[#a81414] underline decoration-[#c7a23b]/40 underline-offset-4 transition-colors hover:text-[#6b0b0b] hover:decoration-[#6b0b0b]/60"
+            >
+              tarot reading in Pune
+            </Link>{" "}
+            at Manisha&apos;s Erandwane studio.
+          </p>
         </div>
       </section>
     </div>

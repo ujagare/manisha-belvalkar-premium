@@ -389,9 +389,16 @@ export default function MentoringPage() {
                 <span className="text-[#f0d060]">Unhurried space.</span>
               </h2>
               <p className="mt-2.5 max-w-lg text-pretty text-[13.5px] leading-6 text-[#efe5d2] sm:mt-6 sm:text-lg sm:leading-8">
-                Whether you meet in Mumbai, Pune or online, every session is
-                held privately — blending intuitive precision with grounded,
-                practical conversation.
+                Whether you meet in Mumbai,{" "}
+                <Link
+                  href="/life-coach-pune"
+                  aria-label="Life coaching in Pune"
+                  className="font-semibold text-[#f0d060] underline decoration-[#f0d060]/40 underline-offset-4 transition-colors hover:text-[#ffd84d] hover:decoration-[#ffd84d]/70"
+                >
+                  Pune
+                </Link>{" "}
+                or online, every session is held privately — blending intuitive
+                precision with grounded, practical conversation.
               </p>
               <div className="mt-4 grid grid-cols-2 gap-2 sm:mt-10 sm:flex sm:flex-wrap sm:gap-4">
                 <Link

@@ -14,9 +14,11 @@ import {
 } from "../src/lib/manual-flow.ts";
 import {
   assertDatabaseSuccess,
+  availabilityStarts,
   collectPaginatedRazorpayItems,
   defaultAvailabilityStarts,
   evaluateWebhookPaymentTransition,
+  IN_PERSON_AVAILABILITY,
   isAsyncHealingItem,
   isProtectedCheckoutPath,
   isWithinModificationWindow,
@@ -109,6 +111,16 @@ test("rolling availability continues after the latest slot in India time", () =>
     "2026-12-01T09:30:00.000Z",
     "2026-12-02T04:30:00.000Z",
     "2026-12-02T09:30:00.000Z",
+  ]);
+});
+
+test("Pune in-person slots follow studio days and IST times", () => {
+  const starts = availabilityStarts("2026-11-30T15:00:00.000Z", 3, IN_PERSON_AVAILABILITY.pune);
+  assert.deepEqual(starts, [
+    "2026-12-01T05:30:00.000Z",
+    "2026-12-01T10:30:00.000Z",
+    "2026-12-03T05:30:00.000Z",
+    "2026-12-03T10:30:00.000Z",
   ]);
 });
 

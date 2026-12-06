@@ -150,7 +150,51 @@ export function assertDatabaseSuccess(
   if (result.error) throw new Error(`${operation}: ${result.error.message ?? "database operation failed"}`);
 }
 
-export function defaultAvailabilityStarts(latestSlotStart: string, days: number) {
+export interface AvailabilityPattern {
+  /** Weekdays in IST where sessions run. 0 = Sunday. */
+  weekdays: number[];
+  /** Session start times in IST. */
+  times: Array<{ hour: number; minute: number }>;
+}
+
+/** Monday–Saturday, 10:00 and 15:00 IST. */
+export const ONLINE_AVAILABILITY: AvailabilityPattern = {
+  weekdays: [1, 2, 3, 4, 5, 6],
+  times: [
+    { hour: 10, minute: 0 },
+    { hour: 15, minute: 0 },
+  ],
+};
+
+/**
+ * In-person studio days. Adjust here if Manisha changes her travel schedule;
+ * the daily cron extends slots automatically for the next two weeks.
+ */
+export const IN_PERSON_AVAILABILITY: Record<"pune" | "mumbai", AvailabilityPattern> = {
+  // Pune studio (Erandwane): Tuesday, Thursday, Saturday.
+  pune: {
+    weekdays: [2, 4, 6],
+    times: [
+      { hour: 11, minute: 0 },
+      { hour: 16, minute: 0 },
+    ],
+  },
+  // Mumbai visits: Sunday.
+  mumbai: {
+    weekdays: [0],
+    times: [
+      { hour: 11, minute: 0 },
+      { hour: 15, minute: 0 },
+    ],
+  },
+};
+
+export function availabilityStarts(
+  latestSlotStart: string,
+  /** Number of calendar days to fill, starting the day after latestSlotStart (IST). */
+  days: number,
+  pattern: AvailabilityPattern = ONLINE_AVAILABILITY,
+) {
   const latest = new Date(latestSlotStart);
   const parts = new Intl.DateTimeFormat("en-CA", {
     timeZone: "Asia/Kolkata",
@@ -161,14 +205,23 @@ export function defaultAvailabilityStarts(latestSlotStart: string, days: number)
   const value = (type: Intl.DateTimeFormatPartTypes) => Number(parts.find((part) => part.type === type)?.value);
   const cursor = new Date(Date.UTC(value("year"), value("month") - 1, value("day") + 1));
   const starts: string[] = [];
-  let addedDays = 0;
-  while (addedDays < days) {
-    if (cursor.getUTCDay() !== 0) {
-      starts.push(new Date(Date.UTC(cursor.getUTCFullYear(), cursor.getUTCMonth(), cursor.getUTCDate(), 4, 30)).toISOString());
-      starts.push(new Date(Date.UTC(cursor.getUTCFullYear(), cursor.getUTCMonth(), cursor.getUTCDate(), 9, 30)).toISOString());
-      addedDays += 1;
+  for (let offset = 0; offset < days; offset += 1) {
+    if (pattern.weekdays.includes(cursor.getUTCDay())) {
+      for (const { hour, minute } of pattern.times) {
+        // IST is UTC+05:30, so subtract 330 minutes to get the UTC instant.
+        const utcMinutes = hour * 60 + minute - 330;
+        starts.push(
+          new Date(
+            Date.UTC(cursor.getUTCFullYear(), cursor.getUTCMonth(), cursor.getUTCDate(), 0, utcMinutes),
+          ).toISOString(),
+        );
+      }
     }
     cursor.setUTCDate(cursor.getUTCDate() + 1);
   }
   return starts;
+}
+
+export function defaultAvailabilityStarts(latestSlotStart: string, days: number) {
+  return availabilityStarts(latestSlotStart, days, ONLINE_AVAILABILITY);
 }

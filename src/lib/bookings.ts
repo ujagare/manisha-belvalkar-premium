@@ -1,6 +1,6 @@
 import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { assertDatabaseSuccess, defaultAvailabilityStarts } from "@/lib/payment-safety";
+import { assertDatabaseSuccess, availabilityStarts, IN_PERSON_AVAILABILITY, ONLINE_AVAILABILITY } from "@/lib/payment-safety";
 import { createPrivateDailyRoom, deleteDailyRoom } from "@/lib/daily";
 import { isDailyConfigured } from "@/lib/env";
 
@@ -151,22 +151,27 @@ export async function releaseExpiredSlotHolds(admin: AdminClient): Promise<numbe
   return releasedCount;
 }
 
-export async function extendDefaultAvailability(admin: AdminClient, workingDays = 14) {
+export async function extendDefaultAvailability(
+  admin: AdminClient,
+  workingDays = 14,
+  format: "online" | "pune" | "mumbai" = "online",
+) {
   const latest = await admin
     .from("availability_slots")
     .select("starts_at")
-    .eq("format", "online")
+    .eq("format", format)
     .gte("starts_at", new Date().toISOString())
     .order("starts_at", { ascending: false })
     .limit(1)
     .maybeSingle();
   assertDatabaseSuccess(latest, "Availability lookup");
   if (latest.data?.starts_at && new Date(latest.data.starts_at).getTime() - Date.now() > 10 * 24 * 60 * 60 * 1000) return 0;
-  const starts = defaultAvailabilityStarts(latest.data?.starts_at ?? new Date().toISOString(), workingDays);
+  const pattern = format === "online" ? ONLINE_AVAILABILITY : IN_PERSON_AVAILABILITY[format];
+  const starts = availabilityStarts(latest.data?.starts_at ?? new Date().toISOString(), workingDays, pattern);
   const inserted = await admin.from("availability_slots").insert(starts.map((startsAt) => ({
     starts_at: startsAt,
     ends_at: new Date(new Date(startsAt).getTime() + 60 * 60 * 1000).toISOString(),
-    format: "online",
+    format,
     capacity: 1,
     reserved_count: 0,
     status: "available",

@@ -41,6 +41,8 @@ export async function GET(request: Request) {
 
   try {
     results.slotsAdded = await extendDefaultAvailability(admin);
+    results.slotsAdded += await extendDefaultAvailability(admin, 14, "pune");
+    results.slotsAdded += await extendDefaultAvailability(admin, 14, "mumbai");
     results.expiredHoldsReleased = await releaseExpiredSlotHolds(admin);
     // 1. Media Retention Cleanup for Distance Healing Cases
     const now = new Date().toISOString();
